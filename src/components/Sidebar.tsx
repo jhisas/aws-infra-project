@@ -20,6 +20,7 @@ interface SidebarProps {
   onLoadJson: (data: InfraGraph) => void;
   showLegend: boolean;
   onToggleLegend: () => void;
+  onOpenScanner: () => void;
 }
 
 export default function Sidebar({
@@ -33,6 +34,7 @@ export default function Sidebar({
   onLoadJson,
   showLegend,
   onToggleLegend,
+  onOpenScanner,
 }: SidebarProps) {
   // Group nodes by category
   const categoryGroups: Record<string, { count: number; services: Record<string, number> }> = {};
@@ -201,6 +203,50 @@ export default function Sidebar({
           Load discovery JSON
           <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} />
         </label>
+      </div>
+
+      {/* Live Scan Button */}
+      <div style={{ padding: '8px 16px', borderBottom: '1px solid #21262d' }}>
+        <button
+          onClick={onOpenScanner}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            padding: '7px 0',
+            background: 'linear-gradient(135deg, #0e2a2b 0%, #153a47 100%)',
+            border: '1px solid #1a4d5c',
+            borderRadius: 6,
+            cursor: 'pointer',
+            fontSize: 10,
+            fontWeight: 700,
+            color: '#58a6ff',
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em',
+            transition: 'all 0.2s',
+            boxShadow: '0 0 10px rgba(88, 166, 255, 0.1)',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.borderColor = '#58a6ff';
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 0 15px rgba(88, 166, 255, 0.3)';
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.borderColor = '#1a4d5c';
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 0 10px rgba(88, 166, 255, 0.1)';
+          }}
+        >
+          <div style={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            background: '#3fb950',
+            boxShadow: '0 0 8px #3fb950',
+            animation: 'pulse 2s infinite'
+          }} />
+          Run Live Discovery
+        </button>
       </div>
 
       {/* Confidence Slider */}

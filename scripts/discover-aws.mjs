@@ -1043,24 +1043,14 @@ function inferEdges() {
 
     // RDS Inference
     if (node.metadata._hints_rds) {
-      let matched = false;
       const endpoint = node.metadata._rds_endpoint;
 
       for (const rds of rdsNodes) {
         // Try to match by endpoint or name
         if (endpoint && endpoint.includes(rds.name.toLowerCase())) {
           addEdge(node.id, rds.id, 'consumes', 0.9, ['env_var_match']);
-          matched = true;
         } else if (rds.name && node.id.toLowerCase().includes(rds.name.toLowerCase())) {
           addEdge(node.id, rds.id, 'consumes', 0.7, ['name_match']);
-          matched = true;
-        }
-      }
-
-      // Fallback: connect to all if no clear match but hints exist
-      if (!matched) {
-        for (const rds of rdsNodes) {
-          addEdge(node.id, rds.id, 'consumes', 0.4, ['env_var_hint_generic']);
         }
       }
     }
@@ -1071,8 +1061,6 @@ function inferEdges() {
         // Simple name matching for SQS
         if (node.id.toLowerCase().includes(sqs.name.toLowerCase())) {
           addEdge(node.id, sqs.id, 'publishes', 0.8, ['name_match']);
-        } else {
-          addEdge(node.id, sqs.id, 'publishes', 0.4, ['env_var_hint_generic']);
         }
       }
     }
@@ -1084,50 +1072,24 @@ function inferEdges() {
       }
     }
 
-    // SSM Inference (segment-based heuristic — always runs for lambda/ecs)
-    {
+    // SSM Inference (only if explicit hints exist)
+    if (node.metadata._hints_ssm) {
       const ssmNodes = nodes.filter(n => n.service === 'ssm');
-      const normalize = str => str.toLowerCase().replace(/[_\/]/g, '-').split('-').filter(s => s.length > 2 && !['lbd', 'var', 'ssm', 'pf', 'be', 'fe', 'srv', 'mfe', 'priv', 'pub', 'mw', 'get', 'put', 'post', 'dev', 'qa'].includes(s));
-      const nodeSegs = new Set(normalize(node.name));
-
-      if (node.metadata._hints_ssm) {
-        const hint = (node.metadata._ssm_hint || '').toLowerCase();
-        for (const ssm of ssmNodes) {
-          if (hint.includes(ssm.name.toLowerCase()) || ssm.name.toLowerCase().includes(hint)) {
-            addEdge(node.id, ssm.id, 'uses', 0.95, ['env_var_ssm_match']);
-          }
-        }
-      } else if (nodeSegs.size > 0) {
-        for (const ssm of ssmNodes) {
-          const ssmSegs = new Set(normalize(ssm.name));
-          const shared = [...nodeSegs].filter(s => ssmSegs.has(s));
-          if (shared.length >= 2 || (shared.length === 1 && shared[0].length > 5)) {
-            addEdge(node.id, ssm.id, 'uses', 0.75, ['name_segment_ssm']);
-          }
+      const hint = (node.metadata._ssm_hint || '').toLowerCase();
+      for (const ssm of ssmNodes) {
+        if (hint.includes(ssm.name.toLowerCase()) || ssm.name.toLowerCase().includes(hint)) {
+          addEdge(node.id, ssm.id, 'uses', 0.95, ['env_var_ssm_match']);
         }
       }
     }
 
-    // Secrets Inference (segment-based heuristic — always runs)
-    {
+    // Secrets Inference (only if explicit hints exist)
+    if (node.metadata._hints_secrets) {
       const secretNodes = nodes.filter(n => n.service === 'secretsmanager');
-      const normalize = str => str.toLowerCase().replace(/[_\/]/g, '-').split('-').filter(s => s.length > 2 && !['lbd', 'var', 'sm', 'pf', 'be', 'fe', 'srv', 'mfe', 'priv', 'pub', 'mw', 'get', 'put', 'post', 'dev', 'qa', 'db'].includes(s));
-      const nodeSegs = new Set(normalize(node.name));
-
-      if (node.metadata._hints_secrets) {
-        const secretHint = (node.metadata._secret_hint || '').toLowerCase();
-        for (const secret of secretNodes) {
-          if (secret.name.toLowerCase().includes(secretHint) || secretHint.includes(secret.name.toLowerCase())) {
-            addEdge(node.id, secret.id, 'accesses', 0.95, ['env_var_secret_match']);
-          }
-        }
-      } else if (nodeSegs.size > 0) {
-        for (const secret of secretNodes) {
-          const secSegs = new Set(normalize(secret.name));
-          const shared = [...nodeSegs].filter(s => secSegs.has(s));
-          if (shared.length >= 2 || (shared.length === 1 && shared[0].length > 6)) {
-            addEdge(node.id, secret.id, 'accesses', 0.75, ['name_segment_secret']);
-          }
+      const secretHint = (node.metadata._secret_hint || '').toLowerCase();
+      for (const secret of secretNodes) {
+        if (secret.name.toLowerCase().includes(secretHint) || secretHint.includes(secret.name.toLowerCase())) {
+          addEdge(node.id, secret.id, 'accesses', 0.95, ['env_var_secret_match']);
         }
       }
     }

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import CytoscapeGraph from './CytoscapeGraph';
 import Sidebar from './Sidebar';
 import DetailPanel from './DetailPanel';
+import { AwsAuthModal } from './AwsAuthModal';
 import { MOCK_INFRASTRUCTURE } from '../data/mock-infrastructure';
 import { InfraGraph, InfraNode, SERVICE_DEFS } from '../types';
 
@@ -15,6 +16,7 @@ function Dashboard() {
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.75);
   const [showLegend, setShowLegend] = useState(false);
   const [dataSource, setDataSource] = useState<'mock' | 'live'>('mock');
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Auto-load discovery data if available
   useEffect(() => {
@@ -106,6 +108,7 @@ function Dashboard() {
         onLoadJson={handleLoadJson}
         showLegend={showLegend}
         onToggleLegend={() => setShowLegend(!showLegend)}
+        onOpenScanner={() => setShowAuthModal(true)}
       />
 
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
@@ -145,6 +148,16 @@ function Dashboard() {
           allNodes={graph.nodes}
           onClose={() => setSelectedNode(null)}
           onNavigate={handleNavigate}
+        />
+      )}
+
+      {showAuthModal && (
+        <AwsAuthModal
+          onClose={() => setShowAuthModal(false)}
+          onScanComplete={(data) => {
+            handleLoadJson(data);
+            setShowAuthModal(false);
+          }}
         />
       )}
     </div>
